@@ -1,44 +1,76 @@
 # FieldScope
 
-Eigenständiger Kameraplaner für Sportflächen. Die erste Version bietet eine Basketballhalle mit zwei Kameramodulen und einer interaktiven räumlichen Vorschau.
+FieldScope is a standalone browser application for planning a two-camera sports recording rig. Explore camera placement, focal length, horizontal overlap and ground coverage in a shared 3D scene, two camera views and a schematic panorama.
 
-## Lokal starten
+## Run locally
 
-Voraussetzung: Node.js 22.12 oder neuer.
+Requires Node.js 22.12 or newer.
 
 ```sh
 npm ci
 npm run dev
 ```
 
+Open the local URL printed by Vite. Imported lens profiles stay in your browser. The app has no backend, accounts or telemetry. Only the interface language is stored locally.
+
 ```sh
+npm test
 npm run build
+npm run lint
 npm run preview
 ```
 
-## Funktionen
+## Sports and languages
 
-- Hallen- und Spielfeldmaße einstellen
-- Kameraposition, Montagehöhe, Ausrichtung und Neigung ändern
-- Zwei Kameras mit Brennweite, Sensorbreite und Modulabstand simulieren
-- Objektivprofile mit Kameramatrix lokal laden
-- Bodenabdeckung und gemeinsame Überlappung als Modellschätzung anzeigen
-- Versatz zur Mittellinie, Abstand zur Seitenlinie und Höhe einstellen
-- Kameraabstand, symmetrischen Öffnungswinkel und Neigung einstellen
-- Perspektivische Einzelbilder und schematisches 200°-Panorama betrachten
+- Basketball: 28 × 15 m, indoor hall, baskets with backboards, rims and nets.
+- Futsal: 40 × 20 m, indoor hall, 3 × 2 m goals and futsal markings.
+- Football: 105 × 68 m outdoor field, 7.32 × 2.44 m goals and football markings.
+- Interface languages: German, English and Spanish. The selected language persists between visits.
 
-## Grenzen
+These are editable planning presets, not venue certification. Football dimensions and markings follow [IFAB Law 1](https://www.theifab.com/laws/latest/the-field-of-play/); futsal geometry is based on [the FA's published FIFA futsal pitch rules](https://www.thefa.com/football-rules-governance/lawsandrules/laws/futsal/law-1---the-pitch). Changing field dimensions does not redefine the sport's fixed marking distances.
 
-Die aktuelle Vorlage ist Basketball; Fußball und weitere Sportarten sind noch nicht implementiert. Die Visualisierung ist ein vereinfachtes Projektionsmodell. Verzeichnung und Hindernisse werden in der prozentualen Bodenabdeckung nicht berücksichtigt. Die farbigen Bodenflächen und Prozentwerte werden auf einem Raster abgetastet. Blau und Orange zeigen die Einzelkameras, Türkis ihre Überlappung. Gyroflow-Profile werden nur über Kameramatrix und Bildgröße angenähert.
+## Position, optics and overlap
 
-## Datenschutz
+The rig is placed outside the right touchline. Offset zero is the halfway line; positive and negative offsets move along that touchline. Height is measured above the ground. Enter focal length and both sensor dimensions directly for each camera; commit numerical edits with Enter or by leaving the field. Module spacing is measured between the optical centres.
 
-Die Anwendung benötigt weder Anmeldung noch Backend und enthält keine Telemetrie. Importierte Profile werden im Browser verarbeitet. Keine persönlichen Profile, Standortdaten, Zugangsdaten oder privaten Dateien in das Repository aufnehmen.
+Horizontal field of view is `2 × atan(sensor width / (2 × focal length))`. Target overlap is the intersection of the two horizontal angular intervals divided by the **smaller** horizontal field of view, expressed as a percentage. At 0% the intervals just touch; at 100% the smaller interval is completely contained in the larger. This is a yaw-angle planning measure, not a measured image-pixel overlap after lens correction. Camera spacing and near-field parallax can change real stitching overlap.
 
-## Projekt
+Changing focal length or sensor size preserves target overlap by adjusting the angle between cameras. Directly changing that angle updates the overlap target instead. Rig direction rotates the pair; downward tilt applies equally to both cameras.
 
-FieldScope wird unabhängig von anderen Anwendungen entwickelt und betrieben.
+Ground overlap is reported separately as the percentage of the **entire field** visible to both cameras. It is not the same metric as target angular overlap.
 
-Die Panoramaansicht verwendet einen virtuellen gemeinsamen Blickpunkt und eine sphärische Projektion auf die Bodenebene. Sie ist keine Simulation eines fertigen Video-Stitchers: Bewegung, Parallaxe und Verzeichnung fehlen. Körbe mit Brett, Ring, Netz und Gestell sowie sieben menschliche Maßstabsfiguren sind in allen Ansichten enthalten. Die Kameravorschauen zeigen Wände, Fenster und Decke; die Übersicht zeigt einen offenen Hallenschnitt. Dunkle Bereiche sind nicht erfasst. Überlappungsprozente beziehen sich auf die gesamte Spielfeldfläche.
+Lens profile import requires positive image width, height and focal entries `fx` and `fy` in a camera matrix. Distortion coefficients are not applied. Manual optics changes clear the imported profile label.
 
-Geometrietests: `npm test`.
+## Magic wand
+
+Two searches run in a Web Worker so the interface remains responsive:
+
+1. **Find position** varies touchline distance, halfway-line offset and mounting height inside editable minimum/maximum bounds. It preserves optics, direction, tilt, module spacing and angular overlap. The indoor hall width expands if necessary to contain the proposed camera position.
+2. **Find direction** preserves position, optics and module spacing. It searches rig yaw from −170° to −10° and downward tilt from 0° to 85°, maintaining target angular overlap.
+
+The objective is the proportion of a uniform ground grid (including field boundaries) visible to at least one camera. A coarse search followed by local refinement returns a candidate; equal scores favour less change from the starting setup. It is a bounded heuristic, not a guarantee of the global optimum or optimal video quality. A separate 80 × 80 grid reports before/after coverage.
+
+Review the proposed numbers and estimated coverage, then apply or discard. Applying a suggestion enables undo. Search can be cancelled, and editing a setup invalidates the outstanding suggestion. An explicit message reports when full coverage was not found. The optimizer does not change focal lengths or sensor dimensions to obtain a better result.
+
+## Rendering and limitations
+
+The scene includes seven 1.83 m human scale figures, sports equipment, and indoor walls, windows and ceiling lights. The orbit view is a cutaway; camera views show the closed hall. Football is outdoors.
+
+Blue indicates camera A, orange camera B, and teal their shared ground coverage. Dark panorama regions are outside the modeled capture area. The 200° × 100° panorama uses a common virtual viewpoint. It is not a stitched video or an image-quality prediction. Lens distortion, motion, seam blending, real calibration and parallax are not simulated. Scene surfaces use a lightweight painter renderer; fine occlusion is approximate. Coverage percentages do not subtract people or equipment occlusion. Fixed panorama framing can crop extreme camera angles.
+
+## Development
+
+- `src/geometry.ts`: camera projection and sampled ground coverage.
+- `src/planner.ts`: angular overlap and bounded search.
+- `src/optimizer.worker.ts`: background search entry point.
+- `src/sports.ts`: presets and field markings.
+- `src/scene.ts`: equipment, people and venue intersections.
+- `src/i18n.ts`: complete English, German and Spanish interface dictionary.
+
+Repository documentation, issue descriptions and commit messages use English. Keep personal profiles, precise location information, credentials and private files out of version control.
+
+## License
+
+Copyright © 2026 FieldScope contributors. Licensed under **AGPL-3.0-only**, matching Reco Installer and its documented Reco video-stitcher license. See [LICENSE](LICENSE). No warranty is provided; redistribution and modification are permitted under its terms. Third-party dependencies retain their own licenses.
+
+The application exposes License and Source code links. This repository is currently private; before providing a hosted version to other users, make the corresponding source of that version accessible to them and update the source link if necessary. Keep `public/LICENSE.txt` identical to `LICENSE`.

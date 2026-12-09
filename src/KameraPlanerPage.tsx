@@ -1,14 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import './kamera-planer.css';
+import { courtLines, setSport, presets } from './sports';
+import { angularOverlap, withOverlap, fov, defaultLimits, validLimits, type Limits, type OptimizeMode, type optimize } from './planner';
+import { translate, type Language, type Message } from './i18n';
 import { scene, hallHit, type Face } from './scene';
 
-import { origin, visible, ray, coverage, radians, type Cam, type Setup, type P3 } from './geometry';
+import { origin, visible, ray, coverage, radians, type Cam, type Setup, type P3, type Sport } from './geometry';
 type P2 = { x: number; y: number };
 const original: Setup = {
-  length: 28, width: 15, hallLength: 36, hallWidth: 24, hallHeight: 8, x: 8.5, y: 0, height: 3, yaw: -90, pitch: 20, baseline: .13,
+  sport: 'basketball', length: 28, width: 15, hallLength: 36, hallWidth: 24, hallHeight: 8, x: 8.5, y: 0, height: 3, yaw: -90, pitch: 20, baseline: .13,
   cameras: [
-    { id: 'A', offset: -.065, yaw: -115, pitch: 20, focal: 2.8, sensorWidth: 6.4, sensorHeight: 4.8, profile: 'Manuell · 2,8 mm' },
-    { id: 'B', offset: .065, yaw: -65, pitch: 20, focal: 2.8, sensorWidth: 6.4, sensorHeight: 4.8, profile: 'Manuell · 2,8 mm' },
+    { id: 'A', offset: -.065, yaw: -115, pitch: 20, focal: 2.8, sensorWidth: 6.4, sensorHeight: 4.8, profile: '' },
+    { id: 'B', offset: .065, yaw: -65, pitch: 20, focal: 2.8, sensorWidth: 6.4, sensorHeight: 4.8, profile: '' },
   ],
 };
 
@@ -18,23 +21,6 @@ function project(p: P3, view: { yaw: number; tilt: number; zoom: number }, w: nu
   const v = p.z * Math.cos(view.tilt) + d * Math.sin(view.tilt);
   const f = Math.min(w / 44, h / 38) * view.zoom;
   return { x: w / 2 + x * f, y: h * .62 - v * f };
-}
-function courtLines(l: number, w: number): P3[][] {
-  const L = l / 2, W = w / 2, lines: P3[][] = [];
-  lines.push([[-W,-L],[W,-L],[W,L],[-W,L],[-W,-L]].map(([x,y])=>({x,y,z:.04})));
-  lines.push([[-W,0],[W,0]].map(([x,y])=>({x,y,z:.04})));
-  const circle = (cx:number,cy:number,r:number,start=0,end=Math.PI*2) => lines.push(Array.from({length:65},(_,i)=>{const a=start+(end-start)*i/64;return{x:cx+r*Math.cos(a),y:cy+r*Math.sin(a),z:.04};}));
-  circle(0,0,1.8);
-  for(const s of [-1,1]){
-    const basketY=s*(L-1.575), foulY=s*(L-5.8);
-    lines.push([[-2.45,s*L],[-2.45,foulY],[2.45,foulY],[2.45,s*L]].map(([x,y])=>({x,y,z:.04})));
-    circle(0,foulY,1.8,s<0?0:Math.PI,s<0?Math.PI:Math.PI*2);
-    circle(0,basketY,6.75,s<0?0:Math.PI,s<0?Math.PI:Math.PI*2);
-    circle(0,basketY,1.25,s<0?0:Math.PI,s<0?Math.PI:Math.PI*2);
-    lines.push([{x:-7.5,y:s*L,z:.04},{x:-7.5,y:s*(L-5.8),z:.04}]);
-    lines.push([{x:7.5,y:s*L,z:.04},{x:7.5,y:s*(L-5.8),z:.04}]);
-  }
-  return lines;
 }
 function draw(canvas: HTMLCanvasElement, s: Setup, view: { yaw:number; tilt:number; zoom:number }) {
   const r=canvas.getBoundingClientRect(), dpr=window.devicePixelRatio||1;
@@ -51,12 +37,14 @@ function draw(canvas: HTMLCanvasElement, s: Setup, view: { yaw:number; tilt:numb
   const L=s.length/2,W=s.width/2;
   const hallL=s.hallLength/2,hallW=s.hallWidth/2;
   poly([{x:-hallW,y:-hallL,z:0},{x:hallW,y:-hallL,z:0},{x:hallW,y:hallL,z:0},{x:-hallW,y:hallL,z:0}],'#d9d9d1');
+  if(s.sport!=='football'){
   // Cutaway: only the two far walls are solid; the roof remains a frame.
   const farX=Math.sin(view.yaw)>=0?hallW:-hallW,farY=Math.cos(view.yaw)>=0?hallL:-hallL;
   poly([{x:farX,y:-hallL,z:0},{x:farX,y:hallL,z:0},{x:farX,y:hallL,z:s.hallHeight},{x:farX,y:-hallL,z:s.hallHeight}],'#b8c8cf','#91a7b3');
   poly([{x:-hallW,y:farY,z:0},{x:hallW,y:farY,z:0},{x:hallW,y:farY,z:s.hallHeight},{x:-hallW,y:farY,z:s.hallHeight}],'#ced9dc','#91a7b3');
   line([{x:-hallW,y:-hallL,z:s.hallHeight},{x:hallW,y:-hallL,z:s.hallHeight},{x:hallW,y:hallL,z:s.hallHeight},{x:-hallW,y:hallL,z:s.hallHeight},{x:-hallW,y:-hallL,z:s.hallHeight}],'#849ba7',1);
-  poly([{x:-W,y:-L,z:.02},{x:W,y:-L,z:.02},{x:W,y:L,z:.02},{x:-W,y:L,z:.02}],'#c9894b');
+  }
+  poly([{x:-W,y:-L,z:.02},{x:W,y:-L,z:.02},{x:W,y:L,z:.02},{x:-W,y:L,z:.02}],s.sport==='football'?'#4c824e':s.sport==='futsal'?'#448ca4':'#c9894b');
   const origins=s.cameras.map(cam=>origin(s,cam));
   const n=65;
   for(let ix=0;ix<n;ix++)for(let iy=0;iy<n;iy++){
@@ -66,7 +54,7 @@ function draw(canvas: HTMLCanvasElement, s: Setup, view: { yaw:number; tilt:numb
   }
   line([{x:s.x,y:s.y,z:0},{x:s.x,y:s.y,z:s.height}],'#273b48',3);
   line([{x:W,y:s.y,z:.06},{x:s.x,y:s.y,z:.06}],'#273b48',2);
-  courtLines(s.length,s.width).forEach(v=>line(v,'rgba(255,255,255,.95)',1.55));
+  courtLines(s.length,s.width,s.sport).forEach(v=>line(v,'rgba(255,255,255,.95)',1.55));
   const faces=scene(s).sort((a,b)=>{
     const depth=(f:Face)=>f.points.reduce((sum,p)=>sum+p.x*Math.sin(view.yaw)+p.y*Math.cos(view.yaw),0)/f.points.length;
     return depth(b)-depth(a);
@@ -75,19 +63,19 @@ function draw(canvas: HTMLCanvasElement, s: Setup, view: { yaw:number; tilt:numb
   line(s.cameras.map(cam=>origin(s,cam)),'#273b48',4);
   s.cameras.forEach((cam,i)=>{const o=origin(s,cam),q=p(o);line([o,{x:o.x+Math.sin(cam.yaw*Math.PI/180)*2,y:o.y+Math.cos(cam.yaw*Math.PI/180)*2,z:o.z-Math.tan(cam.pitch*Math.PI/180)*2}],i?'#ed9850':'#3d9bea',2);c.beginPath();c.arc(q.x,q.y,7,0,Math.PI*2);c.fillStyle=i?'#ed9850':'#3d9bea';c.fill();c.strokeStyle='white';c.lineWidth=2;c.stroke();c.fillStyle='#23303c';c.font='700 10px system-ui';c.textAlign='left';c.fillText(`CAM ${cam.id}`,q.x+10,q.y+(i?14:-10));});
 }
-function CameraPreview({s, mode}:{s:Setup;mode:'A'|'B'|'stitch'}) {
+function CameraPreview({s, mode,label}:{s:Setup;mode:'A'|'B'|'stitch';label:string}) {
  const ref=useRef<HTMLCanvasElement>(null);
  useEffect(()=>{
   const canvas=ref.current;if(!canvas)return;const ctx=canvas.getContext('2d');if(!ctx)return;
   const w=mode==='stitch'?900:450,h=300;canvas.width=w;canvas.height=h;
   const img=ctx.createImageData(w,h),cam=s.cameras[mode==='B'?1:0],o=mode==='stitch'?{x:s.x,y:s.y,z:s.height}:origin(s,cam);
   const origins=s.cameras.map(c=>origin(s,c));
-  const markings=courtLines(s.length,s.width).flatMap(points=>points.slice(1).map((b,i)=>[points[i],b]));
+  const markings=courtLines(s.length,s.width,s.sport).flatMap(points=>points.slice(1).map((b,i)=>[points[i],b]));
   for(let py=0;py<h;py++)for(let px=0;px<w;px++){
    let r:P3;
-   if(mode==='stitch') {const a=radians(-90+(px/w-.5)*200),b=radians(s.pitch+(py/h-.5)*100);r={x:Math.sin(a)*Math.cos(b),y:Math.cos(a)*Math.cos(b),z:-Math.sin(b)};}
+   if(mode==='stitch') {const a=radians(s.yaw+(px/w-.5)*200),b=radians(s.pitch+(py/h-.5)*100);r={x:Math.sin(a)*Math.cos(b),y:Math.cos(a)*Math.cos(b),z:-Math.sin(b)};}
    else r=ray(cam,2*(px+.5)/w-1,1-2*(py+.5)/h);
-   const hit=hallHit(s,o,r),p=hit?.point;let color=[57,66,74];
+   const hit=hallHit(s,o,r),p=hit?.point;let color=s.sport==='football'?[181,213,230]:[57,66,74];
    if(p&&hit){
     const flags=s.cameras.map((c,i)=>visible(c,origins[i],p));
     if(hit.surface==='ceiling'){
@@ -103,7 +91,7 @@ function CameraPreview({s, mode}:{s:Setup;mode:'A'|'B'|'stitch'}) {
     }else{
       color=[178,185,179];
       if(Math.abs(p.x)<=s.width/2&&Math.abs(p.y)<=s.length/2){
-        color=[192,143,89];
+        color=s.sport==='football'?[72,126,69]:s.sport==='futsal'?[60,135,156]:[192,143,89];
         if(mode==='stitch')color=flags.every(Boolean)?[91,166,150]:flags[0]?[110,158,190]:[210,154,91];
         const onLine=markings.some(([a,b])=>{const dx=b.x-a.x,dy=b.y-a.y,len=dx*dx+dy*dy,t=len?Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/len)):0;return (p.x-a.x-t*dx)**2+(p.y-a.y-t*dy)**2<.05**2;});
         if(onLine)color=[247,245,232];
@@ -119,7 +107,7 @@ function CameraPreview({s, mode}:{s:Setup;mode:'A'|'B'|'stitch'}) {
   const projectPoint=(p:P3):P2=>{
     const dx=p.x-o.x,dy=p.y-o.y,dz=p.z-o.z;
     if(mode==='stitch'){
-      let angle=Math.atan2(dx,dy)+Math.PI/2;while(angle>Math.PI)angle-=2*Math.PI;while(angle< -Math.PI)angle+=2*Math.PI;
+      let angle=Math.atan2(dx,dy)-radians(s.yaw);while(angle>Math.PI)angle-=2*Math.PI;while(angle< -Math.PI)angle+=2*Math.PI;
       return {x:(.5+angle/radians(200))*w,y:(.5+(Math.atan2(-dz,Math.hypot(dx,dy))-radians(s.pitch))/radians(100))*h};
     }
     const depth=dx*Math.sin(a)+dy*Math.cos(a),f=forward(p);
@@ -142,42 +130,86 @@ function CameraPreview({s, mode}:{s:Setup;mode:'A'|'B'|'stitch'}) {
   }
 
  },[s,mode]);
- return <canvas ref={ref} aria-label={mode==='stitch'?'Schematische Panorama-Stitching-Vorschau':`Perspektivische Vorschau Kamera ${mode}`}/>;
+ return <canvas ref={ref} aria-label={label}/>;
 }
 
+function Numeric({label,value,min,max,step=.1,unit='',onChange}:{label:string;value:number;min:number;max:number;step?:number;unit?:string;onChange:(v:number)=>void}){
+ const [draft,setDraft]=useState(String(value));
+ useEffect(()=>setDraft(String(Number(value.toFixed(3)))),[value]);
+ return <label className="kp-input"><span>{label}</span><div><input aria-label={label} type="number" min={min} max={max} step={step} value={draft} onChange={e=>setDraft(e.target.value)} onBlur={()=>{const v=Number(draft);if(draft.trim()&&Number.isFinite(v)){const bounded=Math.max(min,Math.min(max,v));onChange(bounded);setDraft(String(Number(bounded.toFixed(3))));}else setDraft(String(Number(value.toFixed(3))));}} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur();}}/><em>{unit}</em></div></label>;
+}
 export function KameraPlanerPage(){
-  const canvas=useRef<HTMLCanvasElement>(null),[s,setS]=useState(original),[view,setView]=useState({yaw:-.58,tilt:.5,zoom:1.05}),[drag,setDrag]=useState<{x:number;y:number}|null>(null);
-  const stats=useMemo(()=>coverage(s),[s]),percent=stats.total,fovs=s.cameras.map(c=>Math.round(2*Math.atan(c.sensorWidth/(2*c.focal))*180/Math.PI));
-  useEffect(()=>{const el=canvas.current;if(!el)return;const render=()=>draw(el,s,view);render();const ro=new ResizeObserver(render);ro.observe(el);return()=>ro.disconnect();},[s,view]);
-  const setCam=(i:number,key:keyof Cam,value:number|string)=>setS(prev=>{const cams=[...prev.cameras] as [Cam,Cam];cams[i]={...cams[i],[key]:value};return{...prev,cameras:cams};});
-  const importProfile=(i:number,file?:File)=>{if(!file)return;const reader=new FileReader();reader.onload=()=>{try{const data=JSON.parse(String(reader.result)) as Record<string,unknown>;const fp=(data.fisheye_params??data) as Record<string,unknown>;const matrix=(fp.camera_matrix??data.camera_matrix) as number[][]|undefined;const width=Number(data.width??data.input_width??4032),height=Number(data.height??data.input_height??3040),fx=Number(matrix?.[0]?.[0]),fy=Number(matrix?.[1]?.[1]??fx);if(![fx,fy,width,height].every(v=>Number.isFinite(v)&&v>0))throw Error();const horiz=2*Math.atan(width/(2*fx))*180/Math.PI,vert=2*Math.atan(height/(2*fy))*180/Math.PI;setS(prev=>{const cams=[...prev.cameras] as [Cam,Cam];cams[i]={...cams[i],focal:6.4*fx/width,sensorWidth:6.4,sensorHeight:6.4*fx*height/(width*fy),profile:`${file.name} · ${horiz.toFixed(0)}° × ${vert.toFixed(0)}°`};return{...prev,cameras:cams};});}catch{window.alert('Kein unterstütztes Gyroflow-Objektivprofil: Kameramatrix fehlt.');}};reader.readAsText(file);};
-  const slider=(label:string,value:number,min:number,max:number,step:number,unit:string,change:(v:number)=>void)=><label className="kp-control"><span>{label}<b>{value.toFixed(step<.1?2:step<1?1:0)} {unit}</b></span><input type="range" min={min} max={max} step={step} value={value} onChange={e=>change(Number(e.target.value))}/></label>;
-  const number=(label:string,value:number,unit:string,change:(v:number)=>void)=><label className="kp-input"><span>{label}</span><div><input type="number" min="0.1" step="0.1" value={value} onChange={e=>{const v=Number(e.target.value);if(Number.isFinite(v)&&v>0)change(v);}}/><em>{unit}</em></div></label>;
-  return <main className="kp-page">
-    <header className="kp-topbar"><div className="kp-brand"><span className="kp-logo">FS</span><div><div>FIELDSCOPE <span>LAB</span></div><small>RECO KIT · COVERAGE PLANNER</small></div></div><div className="kp-top-actions"><span className="kp-status"><i/> Live Vorschau</span><button onClick={()=>setS(original)}>Zurücksetzen</button></div></header>
-    <section className="kp-heading"><div><p className="kp-eyebrow">KAMERA-SIMULATOR</p><h1>Sieh, was deine Kameras sehen.</h1><p>Positioniere das Reco Kit in der Halle und prüfe Bildfeld, Court-Abdeckung und tote Winkel.</p></div><div className="kp-coverage"><span>Court abgedeckt</span><strong>{percent}<small>%</small></strong><div><i style={{width:`${percent}%`}}/></div><em>Modellschätzung · Bodenebene</em></div></section>
-    <section className="kp-workspace"><div className="kp-viewport"><canvas ref={canvas} aria-label="Interaktive 3D-Ansicht" onPointerDown={e=>{setDrag({x:e.clientX,y:e.clientY});e.currentTarget.setPointerCapture(e.pointerId);}} onPointerMove={e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;setDrag({x:e.clientX,y:e.clientY});setView(v=>({...v,yaw:v.yaw+dx*.006,tilt:Math.max(.12,Math.min(1.05,v.tilt+dy*.004))}));}} onPointerUp={()=>setDrag(null)} onPointerCancel={()=>setDrag(null)} onWheel={e=>setView(v=>({...v,zoom:Math.max(.65,Math.min(1.7,v.zoom-e.deltaY*.001))}))}/><div className="kp-view-tag">HALLENSCHNITT <span>· Decke geöffnet · Ziehen zum Drehen</span></div><div className="kp-legend"><span><i className="kp-blue"/> Kamera A</span><span><i className="kp-amber"/> Kamera B</span><span><i style={{background:"#62b7a6"}}/> Überlappung</span></div><div className="kp-cam-tag">DOPPEL-KAMERA · {s.baseline.toFixed(2)} M BASIS</div></div>
-      <aside className="kp-panel"><div className="kp-panel-head"><div><p className="kp-eyebrow">SIMULATION</p><h2>Hallensetup</h2></div><span className="kp-live-dot"/></div>
-        <section className="kp-group"><h3>Halle & Spielfeld <span>01</span></h3><div className="kp-pair">{number('Hallenlänge',s.hallLength,'m',v=>setS({...s,hallLength:Math.max(s.length,v)}))}{number('Hallenbreite',s.hallWidth,'m',v=>setS({...s,hallWidth:Math.max(s.width,v)}))}</div><div className="kp-pair">{number('Hallenhöhe',s.hallHeight,'m',v=>setS({...s,hallHeight:Math.max(.5,v),height:Math.min(s.height,Math.max(.5,v))}))}<div className="kp-check"><span>Linien & Körbe</span><b>FIBA · Vollfeld</b></div></div><div className="kp-pair">{number('Spielfeldlänge',s.length,'m',v=>setS({...s,length:v,hallLength:Math.max(v,s.hallLength)}))}{number('Spielfeldbreite',s.width,'m',v=>setS({...s,width:v,x:v/2+s.x-s.width/2,hallWidth:Math.max(v,s.hallWidth)}))}</div></section>
-        <section className="kp-group"><h3>Position am Spielfeld</h3>
-        <p className="kp-help">Auf der rechten Seitenlinie, Blick quer über das Feld. Versatz 0 = Mittellinie.</p>
-        {slider('Versatz zur Mittellinie',s.y,-s.length/2,s.length/2,.1,'m',v=>setS({...s,y:v}))}
-        {slider('Abstand zur Seitenlinie',s.x-s.width/2,0,10,.1,'m',v=>setS({...s,x:s.width/2+v,hallWidth:Math.max(s.hallWidth,s.width+2*v+1)}))}
-        {slider('Höhe über Boden',s.height,.5,s.hallHeight,.1,'m',v=>setS({...s,height:v}))}</section>
-        <section className="kp-group"><h3>Ausrichtung der Kameras</h3>
-        {slider('Abstand zueinander',s.baseline,.05,1,.01,'m',v=>setS({...s,baseline:v,cameras:[{...s.cameras[0],offset:-v/2},{...s.cameras[1],offset:v/2}]}))}
-        {slider('Winkel zueinander',s.cameras[1].yaw-s.cameras[0].yaw,0,160,1,'°',v=>setS({...s,cameras:[{...s.cameras[0],yaw:-90-v/2},{...s.cameras[1],yaw:-90+v/2}]}))}
-        {slider('Winkel nach unten',s.pitch,0,85,1,'°',v=>setS({...s,pitch:v,cameras:s.cameras.map(cam=>({...cam,pitch:v})) as [Cam,Cam]}))}
-        <p className="kp-help">Beide Kameras schwenken symmetrisch auseinander. 0° = parallel. Die Neigung gilt für beide.</p></section>
-        <section className="kp-group kp-optics"><div className="kp-optics-head"><h3>Objektive <span>03</span></h3><span>2 MODULE</span></div>{s.cameras.map((cam,i)=><div className="kp-lens" key={cam.id}><div className="kp-lens-title"><span className={`kp-lens-icon ${i?'amber':'blue'}`}>◉</span><div><b>Kamera {cam.id}</b><small>{cam.profile}</small></div><label className="kp-import">Profil laden<input type="file" accept=".json,.gyroflow" onChange={e=>importProfile(i,e.target.files?.[0])}/></label></div><div className="kp-pair kp-lens-fields">{number('Brennweite',cam.focal,'mm',v=>setCam(i,'focal',v))}{number('Sensorbreite',cam.sensorWidth,'mm',v=>setCam(i,'sensorWidth',v))}</div><div className="kp-lens-foot"><span>Horizontaler Bildwinkel</span><b>{fovs[i]}°</b></div></div>)}</section>
-        <div className="kp-note"><span>ⓘ</span><p>Die Prozentwerte beschreiben die geometrische Bodenabdeckung. Menschen und Körbe dienen der Orientierung; ihre Verdeckungen werden in den Prozentwerten nicht abgezogen.</p></div>
-      </aside>
-    </section>
-    <section className="kp-previews">
-      <header><h2>Was die Kameras erfassen</h2><p>{stats.total}% des Bodens sichtbar · {stats.overlap}% des gesamten Spielfeldbodens in beiden Kameras</p></header>
-      <div className="kp-camera-pair"><figure><figcaption>Kamera A <span>Perspektivisch</span></figcaption><CameraPreview s={s} mode="A"/></figure><figure><figcaption>Kamera B <span>Perspektivisch</span></figcaption><CameraPreview s={s} mode="B"/></figure></div>
-      <figure><figcaption>Zusammengesetztes Panorama <span>200° × 100° · schematisch</span></figcaption><CameraPreview s={s} mode="stitch"/></figure>
-      <p className="kp-help">Blau: nur A · Orange: nur B · Türkis: Überlappung · Dunkel: nicht erfasst. Das Panorama zeigt die Halle von einem gemeinsamen virtuellen Blickpunkt. Die Menschen sind etwa 1,83 m große Maßstabsfiguren; die Korbringe liegen auf 3,05 m. Es zeigt eine mögliche Bildaufteilung, kein fertig gestitchtes Videobild. Bewegung, Parallaxe und Linsenverzeichnung sind hier nicht simuliert.</p>
-    </section><footer className="kp-footer"><span>FIELDSCOPE · RECO KIT SIMULATOR</span><span>FIBA COURT TEMPLATE <i>·</i> {s.length} × {s.width} M</span></footer>
-  </main>;
+ const [lang,setLang]=useState<Language>(()=>{try{const saved=localStorage.getItem('fieldscope-language');return saved==='en'||saved==='es'?saved:'de';}catch{return 'de';}});
+ const t=(key:Message)=>translate(lang,key);
+ const [s,setS]=useState(()=>withOverlap(original,50)),[target,setTarget]=useState(50);
+ const [limits,setLimits]=useState<Limits>(()=>defaultLimits(original));
+ const [busy,setBusy]=useState(false),[error,setError]=useState<Message|null>(null),[suggestion,setSuggestion]=useState<ReturnType<typeof optimize>|null>(null),[previous,setPrevious]=useState<Setup|null>(null);
+ const worker=useRef<Worker|null>(null),canvas=useRef<HTMLCanvasElement>(null);
+ const [view,setView]=useState({yaw:-.58,tilt:.5,zoom:1.05}),[drag,setDrag]=useState<{x:number;y:number}|null>(null);
+ useEffect(()=>{document.documentElement.lang=lang;document.title='FieldScope – '+translate(lang,'Camera planning');try{localStorage.setItem('fieldscope-language',lang);}catch{/* Storage is optional. */}},[lang]);
+ useEffect(()=>()=>worker.current?.terminate(),[]);
+ useEffect(()=>{const el=canvas.current;if(!el)return;const render=()=>draw(el,s,view);render();const ro=new ResizeObserver(render);ro.observe(el);return()=>ro.disconnect();},[s,view]);
+ const stats=useMemo(()=>coverage(s),[s]);
+ const cancel=()=>{worker.current?.terminate();worker.current=null;setBusy(false);};
+ const change=(next:Setup)=>{cancel();setS(next);setSuggestion(null);setError(null);};
+ const changeOptics=(index:number,patch:Partial<Cam>)=>{
+  const cameras=s.cameras.map((c,i)=>i===index?{...c,...patch}:c) as [Cam,Cam];change(withOverlap({...s,cameras},target));
+ };
+ const importProfile=(index:number,file?:File)=>{
+  if(!file)return;const reader=new FileReader();reader.onerror=()=>setError('Invalid profile: positive image dimensions and camera matrix required.');
+  reader.onload=()=>{try{const data=JSON.parse(String(reader.result)),fp=data.fisheye_params??data,matrix=fp.camera_matrix??data.camera_matrix;
+   const width=Number(data.width??data.input_width),height=Number(data.height??data.input_height),fx=Number(matrix?.[0]?.[0]),fy=Number(matrix?.[1]?.[1]);
+   if(![width,height,fx,fy].every(v=>Number.isFinite(v)&&v>0))throw Error();
+   changeOptics(index,{focal:6.4*fx/width,sensorWidth:6.4,sensorHeight:6.4*fx*height/(width*fy),profile:file.name});
+  }catch{setError('Invalid profile: positive image dimensions and camera matrix required.');}};reader.readAsText(file);
+ };
+ const search=(mode:OptimizeMode)=>{
+  if(mode==='position'&&!validLimits(limits,s)){setError('Invalid limits: check minimum, maximum, field size and hall height.');return;}
+  cancel();setBusy(true);setError(null);setSuggestion(null);
+  const w=new Worker(new URL('./optimizer.worker.ts',import.meta.url),{type:'module'});worker.current=w;
+  w.onmessage=e=>{if(e.data.error)setError('Search failed. Please try again.');else setSuggestion(e.data.result);cancel();};
+  w.onerror=()=>{setError('Search failed. Please try again.');cancel();};w.postMessage({setup:s,mode,limits,target});
+ };
+ const numeric=(key:Message,value:number,min:number,max:number,unit:string,update:(v:number)=>void,step=.1)=><Numeric label={t(key)} value={value} min={min} max={max} unit={unit} step={step} onChange={update}/>;
+ const slider=(key:Message,value:number,min:number,max:number,step:number,unit:string,update:(v:number)=>void)=><div className="kp-adjust">{numeric(key,value,min,max,unit,update,step)}<input aria-label={t(key)+' — '+t('Setup')} type="range" min={min} max={max} step={step} value={value} onChange={e=>update(Number(e.target.value))}/></div>;
+ const sport=s.sport??'basketball',outside=sport==='football';
+ const changeSport=(next:Sport)=>{const updated=withOverlap(setSport(s,next),target);change(updated);setLimits(defaultLimits(updated));setPrevious(null);setView({yaw:-.58,tilt:.5,zoom:1.05});};
+ const limitPair=(key:Message,minKey:keyof Limits,maxKey:keyof Limits,min:number,max:number)=><div className="kp-limit-row"><span>{t(key)}</span><Numeric label={t(key)+' · '+t('Minimum')} value={limits[minKey]} min={min} max={max} unit="m" onChange={v=>{setLimits({...limits,[minKey]:v});setSuggestion(null);}}/><Numeric label={t(key)+' · '+t('Maximum')} value={limits[maxKey]} min={min} max={max} unit="m" onChange={v=>{setLimits({...limits,[maxKey]:v});setSuggestion(null);}}/></div>;
+ return <main className="kp-page">
+  <header className="kp-topbar"><div className="kp-brand"><span className="kp-logo">FS</span><div>FieldScope<small>Reco Camera Planner</small></div></div><div className="kp-top-actions"><label className="kp-language">{t('Language')}<select value={lang} onChange={e=>setLang(e.target.value as Language)}><option value="de">Deutsch</option><option value="en">English</option><option value="es">Español</option></select></label><button onClick={()=>{const next=withOverlap(original,50);change(next);setTarget(50);setLimits(defaultLimits(next));setPrevious(null);setView({yaw:-.58,tilt:.5,zoom:1.05});}}>{t('Reset')}</button></div></header>
+  <section className="kp-heading"><div><h1>{t('See what your cameras see.')}</h1><p>{t('Plan placement, optics and overlap for your playing field.')}</p></div><div className="kp-coverage"><span>{t('Field coverage')}</span><strong>{stats.total}<small>%</small></strong><div><i style={{width:`${stats.total}%`}}/></div><em>{t('Estimated ground coverage')}</em></div></section>
+  <section className="kp-workspace"><div className="kp-viewport"><canvas ref={canvas} aria-label={t('Interactive 3D view')} onPointerDown={e=>{setDrag({x:e.clientX,y:e.clientY});e.currentTarget.setPointerCapture(e.pointerId);}} onPointerMove={e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;setDrag({x:e.clientX,y:e.clientY});setView(v=>({...v,yaw:v.yaw+dx*.006,tilt:Math.max(.12,Math.min(1.05,v.tilt+dy*.004))}));}} onPointerUp={()=>setDrag(null)} onPointerCancel={()=>setDrag(null)} onWheel={e=>setView(v=>({...v,zoom:Math.max(.65,Math.min(1.7,v.zoom-e.deltaY*.001))}))}/><div className="kp-view-tag">{t(outside?'Outdoor field':'Open-roof hall')} <span>· {t('Drag to rotate')}</span></div><button className="kp-view-reset" onClick={()=>setView({yaw:-.58,tilt:.5,zoom:1.05})}>{t('Reset view')}</button><div className="kp-legend"><span><i className="kp-blue"/>{t('Camera A')}</span><span><i className="kp-amber"/>{t('Camera B')}</span><span><i style={{background:'#62b7a6'}}/>{t('Overlap')}</span></div></div>
+  <aside className="kp-panel"><fieldset disabled={busy}>
+   <section className="kp-group"><h2>{t('Setup')}</h2><label className="kp-select">{t('Sport')}<select value={sport} onChange={e=>changeSport(e.target.value as Sport)}>{(['basketball','futsal','football'] as Sport[]).map(id=><option key={id} value={id}>{t(id==='football'?'Football':id==='futsal'?'Futsal':'Basketball')} · {presets[id].length} × {presets[id].width} m</option>)}</select></label>
+   <h3>{t('Field and venue')}</h3><div className="kp-pair">{numeric('Field length',s.length,outside?50:sport==='futsal'?25:20,150,'m',v=>change({...s,length:v,y:Math.max(-v/2,Math.min(v/2,s.y)),hallLength:Math.max(v+6,s.hallLength)}))}{numeric('Field width',s.width,outside?30:sport==='futsal'?16:12,100,'m',v=>change({...s,width:v,x:v/2+s.x-s.width/2,hallWidth:Math.max(v+2*(s.x-s.width/2)+1,s.hallWidth)}))}</div>
+   {!outside&&<><div className="kp-pair">{numeric('Hall length',s.hallLength,s.length+4,200,'m',v=>change({...s,hallLength:v}))}{numeric('Hall width',s.hallWidth,Math.max(s.width+2,2*s.x+1),200,'m',v=>change({...s,hallWidth:v}))}</div>{numeric('Hall height',s.hallHeight,4,30,'m',v=>change({...s,hallHeight:v,height:Math.min(s.height,v-.1)}))}</>}
+   <p className="kp-help">{t('Preset dimensions are editable; markings are schematic.')}</p></section>
+   <section className="kp-group"><h3>{t('Camera position')}</h3><p className="kp-help">{t('On the right touchline. Offset 0 is the halfway line.')}</p>
+   {slider('Halfway-line offset',s.y,-s.length/2,s.length/2,.1,'m',v=>change({...s,y:v}))}
+   {slider('Touchline distance',s.x-s.width/2,0,50,.1,'m',v=>change({...s,x:s.width/2+v,hallWidth:Math.max(s.hallWidth,s.width+2*v+1)}))}
+   {slider('Height above ground',s.height,.5,outside?30:s.hallHeight-.1,.1,'m',v=>change({...s,height:v}))}</section>
+   <section className="kp-group"><h3>{t('Optics')}</h3><p className="kp-help">{t('Enter focal length directly in millimetres.')}</p>{s.cameras.map((cam,index)=><div className="kp-lens" key={cam.id}><div className="kp-lens-title"><b>{t(index===0?'Camera A':'Camera B')}</b><label className="kp-import">{t('Load profile')}<input type="file" accept=".json,.gyroflow" onChange={e=>importProfile(index,e.target.files?.[0])}/></label></div><p className="kp-help">{cam.profile||t('Manual optics')}</p>
+   <Numeric label={t('Focal length')+' '+cam.id} value={cam.focal} min={.1} max={200} unit="mm" onChange={v=>changeOptics(index,{focal:v,profile:''})}/>
+   <div className="kp-pair"><Numeric label={t('Sensor width')+' '+cam.id} value={cam.sensorWidth} min={.1} max={100} unit="mm" onChange={v=>changeOptics(index,{sensorWidth:v,profile:''})}/><Numeric label={t('Sensor height')+' '+cam.id} value={cam.sensorHeight} min={.1} max={100} unit="mm" onChange={v=>changeOptics(index,{sensorHeight:v,profile:''})}/></div><div className="kp-lens-foot"><span>{t('Horizontal field of view')}</span><b>{fov(cam).toFixed(1)}°</b></div></div>)}</section>
+   <section className="kp-group"><h3>{t('Direction and overlap')}</h3>
+   {slider('Target angular overlap',target,0,100,1,'%',v=>{setTarget(v);change(withOverlap(s,v));})}
+   <p className="kp-help">{t('Shared horizontal angle divided by the smaller camera field of view. Changing optics keeps this target.')}</p>
+   <p className="kp-readout">{t('Actual angular overlap')}: {angularOverlap(s).toFixed(1)}%</p>
+   {slider('Module spacing',s.baseline,.05,2,.01,'m',v=>change({...s,baseline:v,cameras:[{...s.cameras[0],offset:-v/2},{...s.cameras[1],offset:v/2}]}))}
+   {slider('Angle between cameras',s.cameras[1].yaw-s.cameras[0].yaw,0,(fov(s.cameras[0])+fov(s.cameras[1]))/2,.1,'°',v=>{const next={...s,cameras:[{...s.cameras[0],yaw:s.yaw-v/2},{...s.cameras[1],yaw:s.yaw+v/2}] as [Cam,Cam]};setTarget(angularOverlap(next));change(next);})}
+   {slider('Rig direction',s.yaw,-170,-10,1,'°',v=>change(withOverlap(s,target,v)))}
+   {slider('Downward tilt',s.pitch,0,85,1,'°',v=>change(withOverlap(s,target,s.yaw,v)))}</section>
+   <section className="kp-group kp-wand"><h3>✧ {t('Magic wand')}</h3><p className="kp-help">{t('Position search keeps optics and direction. Direction search keeps position and optics. Both keep your overlap target.')}</p>
+   <details><summary>{t('Position search limits')}</summary>{limitPair('Touchline distance','distanceMin','distanceMax',0,50)}{limitPair('Halfway-line offset','offsetMin','offsetMax',-s.length/2,s.length/2)}{limitPair('Height above ground','heightMin','heightMax',.5,outside?30:s.hallHeight-.1)}</details>
+   <div className="kp-wand-actions"><button onClick={()=>search('position')}>✧ {t('Find position')}</button><button onClick={()=>search('direction')}>✧ {t('Find direction')}</button></div>
+   <p className="kp-help">{t('Bounded grid search, not a guaranteed global optimum. Results estimate ground coverage, not stitching quality.')}</p></section>
+  </fieldset>
+  {busy&&<div role="status" className="kp-result">{t('Searching…')} <button onClick={cancel}>{t('Cancel')}</button></div>}
+  {error&&<p role="alert" className="kp-error">{t(error)}</p>}
+  {suggestion&&<div className="kp-result" role="status"><h3>{t('Suggestion')} · {t(suggestion.mode==='position'?'Find position':'Find direction')}</h3><p>{t('Field coverage')}: {suggestion.before.total}% → {suggestion.after.total}%</p><dl>{([['Touchline distance',suggestion.setup.x-s.width/2,'m'],['Halfway-line offset',suggestion.setup.y,'m'],['Height above ground',suggestion.setup.height,'m'],['Rig direction',suggestion.setup.yaw,'°'],['Downward tilt',suggestion.setup.pitch,'°']] as [Message,number,string][]).map(([key,v,unit])=><div key={key}><dt>{t(key)}</dt><dd>{v.toFixed(2)} {unit}</dd></div>)}</dl>{suggestion.after.total<100&&<p>{t('No full coverage found within these constraints.')}</p>}<button onClick={()=>{setPrevious(s);change(suggestion.setup);}}>{t('Apply suggestion')}</button> <button onClick={()=>setSuggestion(null)}>{t('Discard')}</button></div>}
+  {previous&&<button className="kp-undo" onClick={()=>{change(previous);setTarget(angularOverlap(previous));setPrevious(null);}}>{t('Undo')}</button>}
+  <p className="kp-help">{t('Coverage percentages do not subtract occlusion by people or equipment.')}</p></aside></section>
+  <section className="kp-previews"><header><h2>{t('Camera views')}</h2><p>{stats.total}% {t('of the field visible')} · {stats.overlap}% {t('of the field seen by both cameras')}</p></header><div className="kp-camera-pair">{(['A','B'] as const).map(mode=><figure key={mode}><figcaption>{t(mode==='A'?'Camera A':'Camera B')}<span>{t('Perspective')}</span></figcaption><CameraPreview s={s} mode={mode} label={t(mode==='A'?'Camera A':'Camera B')}/></figure>)}</div><figure><figcaption>{t('Combined panorama')}<span>200° × 100° · {t('Schematic')}</span></figcaption><CameraPreview s={s} mode="stitch" label={t('Combined panorama')}/></figure><p className="kp-help">{t('Blue: A only. Orange: B only. Teal: both. Dark: not captured.')} {t('The panorama uses one virtual viewpoint. People are 1.83 m scale figures. Motion, parallax and lens distortion are not simulated.')}</p></section>
+  <footer className="kp-footer"><span>© 2026 FieldScope contributors · {t('No warranty. Redistribution under AGPL-3.0-only.')}</span><a href="https://github.com/wendibus/FieldScope">{t('Source code')}</a><a href="/LICENSE.txt">{t('License')}</a></footer>
+ </main>;
 }

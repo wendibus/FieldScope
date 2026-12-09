@@ -20,7 +20,7 @@ export function scene(s:Setup):Face[]{
   const p=(a:number,b:number)=>({x:o.x+r*Math.sin(a)*Math.cos(b),y:o.y+r*Math.sin(a)*Math.sin(b),z:o.z+r*Math.cos(a)});
   for(let j=0;j<6;j++)for(let i=0;i<10;i++)faces.push({points:[p(j*Math.PI/6,i*Math.PI/5),p((j+1)*Math.PI/6,i*Math.PI/5),p((j+1)*Math.PI/6,(i+1)*Math.PI/5),p(j*Math.PI/6,(i+1)*Math.PI/5)],color});
  };
- for(const sign of [-1,1]){
+ if(!s.sport||s.sport==='basketball')for(const sign of [-1,1]){
   const by=sign*(s.length/2-1.2),cy=by-sign*.375,post=sign*(s.length/2+.8);
   box(0,post,0,1.3,1,.35,'#253f55');box(0,post,.35,.3,.3,3.3,'#334e60');
   tube({x:0,y:post,z:3.55},{x:0,y:by,z:3.55},.09,'#526776');
@@ -40,6 +40,14 @@ export function scene(s:Setup):Face[]{
    tube({x:.13*Math.cos(b),y:cy+.13*Math.sin(b),z:2.63},{x:.225*Math.cos(a+.52),y:cy+.225*Math.sin(a+.52),z:3.03},.008,'#faf9ef',4);
   }
  }
+ if(s.sport==='football'||s.sport==='futsal')for(const sign of [-1,1]){
+  const half=s.sport==='football'?3.66:1.5,h=s.sport==='football'?2.44:2,depth=s.sport==='football'?2:1.2,y=sign*s.length/2,back=y+sign*depth;
+  for(const x of [-half,half]){tube({x,y,z:0},{x,y,z:h},.05,'#ffffff');tube({x,y,z:h},{x,y:back,z:h*.7},.035,'#c7d2d7');tube({x,y:back,z:0},{x,y:back,z:h*.7},.035,'#c7d2d7');}
+  tube({x:-half,y,z:h},{x:half,y,z:h},.05,'#ffffff');
+  for(let x=-half;x<=half+.01;x+=.3)tube({x,y:back,z:0},{x,y:back,z:h*.7},.008,'#dbe6e7',4);
+  for(let z=0;z<=h*.7;z+=.25)tube({x:-half,y:back,z},{x:half,y:back,z},.008,'#dbe6e7',4);
+  for(const x of [-half,half])for(let z=.2;z<h;z+=.25)tube({x,y,z},{x,y:back,z:z*.7},.008,'#dbe6e7',4);
+ }
  const players=[[-.30,-.20,0],[-.03,-.15,0],[.25,-.18,0],[-.21,.12,1],[.09,.17,1],[.34,.11,1],[0,.025,2]];
  players.forEach(([px,py,team],i)=>{
   const x=px*s.width,y=py*s.length,jersey=team===0?'#247cc6':team===1?'#de503b':'#e5bd45',skin=i%2?'#9c674b':'#d6a17b';
@@ -54,10 +62,11 @@ export function scene(s:Setup):Face[]{
    tube(p(side*.36,.03,1.13),p(side*.3,-.12,.96),.05,skin);
   }
  });
- sphere({x:s.width*.09+.4,y:s.length*.17-.2,z:.13},.12,'#dc792a');
+ sphere({x:s.width*.09+.4,y:s.length*.17-.2,z:.13},.12,s.sport==='basketball'||!s.sport?'#dc792a':'#f3f4ed');
  return faces;
 }
 export function hallHit(s:Setup,o:P3,r:P3):{point:P3;surface:'floor'|'ceiling'|'wall';t:number}|null {
+ if(s.sport==='football'){if(r.z>=-1e-9)return null;const t=-o.z/r.z;return t>0?{point:{x:o.x+t*r.x,y:o.y+t*r.y,z:0},surface:'floor',t}:null;}
  let hit:ReturnType<typeof hallHit>=null;
  for(const [axis,limit,surface] of [['z',0,'floor'],['z',s.hallHeight,'ceiling'],['x',-s.hallWidth/2,'wall'],['x',s.hallWidth/2,'wall'],['y',-s.hallLength/2,'wall'],['y',s.hallLength/2,'wall']] as const){
   if(Math.abs(r[axis])<1e-9)continue;const t=(limit-o[axis])/r[axis];if(t<1e-6||(hit&&t>=hit.t))continue;
