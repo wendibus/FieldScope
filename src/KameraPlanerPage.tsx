@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import './kamera-planer.css';
+import { AutoUpdate } from './AutoUpdate';
+import { readPlanning, savePlanning } from './planning-storage';
 import { courtLines, setSport, presets } from './sports';
 import { angularOverlap, withOverlap, fov, defaultLimits, validLimits, type Limits, type OptimizeMode, type optimize } from './planner';
 import { translate, type Language, type Message } from './i18n';
@@ -141,8 +143,11 @@ function Numeric({label,value,min,max,step=.1,unit='',onChange}:{label:string;va
 export function KameraPlanerPage(){
  const [lang,setLang]=useState<Language>(()=>{try{const saved=localStorage.getItem('fieldscope-language');return saved==='en'||saved==='es'?saved:'de';}catch{return 'de';}});
  const t=(key:Message)=>translate(lang,key);
- const [s,setS]=useState(()=>withOverlap(original,50)),[target,setTarget]=useState(50);
- const [limits,setLimits]=useState<Limits>(()=>defaultLimits(original));
+ const [restored]=useState(readPlanning);
+ const [s,setS]=useState(()=>restored?.setup??withOverlap(original,50)),[target,setTarget]=useState(restored?.target??50);
+ const [limits,setLimits]=useState<Limits>(()=>restored?.limits??defaultLimits(original));
+ const [saved,setSaved]=useState(false);
+ useEffect(()=>{setSaved(savePlanning({schema:1,setup:s,target,limits}));},[s,target,limits]);
  const [busy,setBusy]=useState(false),[error,setError]=useState<Message|null>(null),[suggestion,setSuggestion]=useState<ReturnType<typeof optimize>|null>(null),[previous,setPrevious]=useState<Setup|null>(null);
  const worker=useRef<Worker|null>(null),canvas=useRef<HTMLCanvasElement>(null);
  const [view,setView]=useState({yaw:-.58,tilt:.5,zoom:1.05}),[drag,setDrag]=useState<{x:number;y:number}|null>(null);
@@ -210,6 +215,7 @@ export function KameraPlanerPage(){
   {previous&&<button className="kp-undo" onClick={()=>{change(previous);setTarget(angularOverlap(previous));setPrevious(null);}}>{t('Undo')}</button>}
   <p className="kp-help">{t('Coverage percentages do not subtract occlusion by people or equipment.')}</p></aside></section>
   <section className="kp-previews"><header><h2>{t('Camera views')}</h2><p>{stats.total}% {t('of the field visible')} · {stats.overlap}% {t('of the field seen by both cameras')}</p></header><div className="kp-camera-pair">{(['A','B'] as const).map(mode=><figure key={mode}><figcaption>{t(mode==='A'?'Camera A':'Camera B')}<span>{t('Perspective')}</span></figcaption><CameraPreview s={s} mode={mode} label={t(mode==='A'?'Camera A':'Camera B')}/></figure>)}</div><figure><figcaption>{t('Combined panorama')}<span>200° × 100° · {t('Schematic')}</span></figcaption><CameraPreview s={s} mode="stitch" label={t('Combined panorama')}/></figure><p className="kp-help">{t('Blue: A only. Orange: B only. Teal: both. Dark: not captured.')} {t('The panorama uses one virtual viewpoint. People are 1.83 m scale figures. Motion, parallax and lens distortion are not simulated.')}</p></section>
+  <AutoUpdate lang={lang} busy={busy} saved={saved}/>
   <footer className="kp-footer"><span>© 2026 FieldScope contributors · {t('No warranty. Redistribution under AGPL-3.0-only.')}</span><a href="https://github.com/wendibus/FieldScope">{t('Source code')}</a><a href="/LICENSE.txt">{t('License')}</a></footer>
  </main>;
 }

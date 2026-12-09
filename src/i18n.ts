@@ -1,5 +1,17 @@
 export type Language='de'|'en'|'es';
 export const messages={
+ 'Automatic updates':['Automatische Updates','Actualizaciones automáticas'],
+ 'Up to date':['Auf dem neuesten Stand','Actualizado'],
+ 'Checking for updates…':['Suche nach Updates…','Buscando actualizaciones…'],
+ 'Preparing update…':['Update wird vorbereitet…','Preparando actualización…'],
+ 'Updates paused: local code changes':['Updates pausiert: lokale Codeänderungen','Actualizaciones en pausa: cambios locales en el código'],
+ 'Update failed; previous version remains active':['Update fehlgeschlagen; bisherige Version bleibt aktiv','La actualización falló; la versión anterior sigue activa'],
+ 'Development mode. Use npm start for automatic updates.':['Entwicklungsmodus. Für automatische Updates mit npm start starten.','Modo de desarrollo. Inicia con npm start para actualizar automáticamente.'],
+ 'Update server unavailable':['Update-Server nicht erreichbar','Servidor de actualizaciones no disponible'],
+ 'New version ready. Reloading after you finish editing.':['Neue Version bereit. Neuladen nach deiner Eingabepause.','Nueva versión lista. Se recargará cuando termines de editar.'],
+ 'Planning cannot be saved locally. Automatic reload is paused.':['Planung kann nicht lokal gespeichert werden. Automatisches Neuladen ist pausiert.','No se puede guardar la planificación localmente. La recarga automática está en pausa.'],
+ 'Check for updates':['Nach Updates suchen','Buscar actualizaciones'],
+ 'Reload now':['Jetzt neu laden','Recargar ahora'],
  'Language':['Sprache','Idioma'],
  'Reset':['Zurücksetzen','Restablecer'],
  'Reset view':['Ansicht zurücksetzen','Restablecer vista'],
