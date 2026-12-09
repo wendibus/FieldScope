@@ -18,3 +18,18 @@ test('oppositely pointing cameras have no common coverage',()=>{
 test('module spacing is centered around mounting position',()=>{
  const a=origin(setup,{...cam,offset:-.2}),b=origin(setup,{...cam,offset:.2});assert.ok(Math.abs(Math.hypot(a.x-b.x,a.y-b.y)-.4)<1e-10);assert.equal((a.y+b.y)/2,setup.y);
 });
+
+const {hallHit,scene}=await import('../src/scene.ts');
+test('hall rays terminate at the closest floor, wall or ceiling',()=>{
+ const o={x:0,y:0,z:3};
+ assert.equal(hallHit(setup,o,{x:0,y:0,z:1}).surface,'ceiling');
+ assert.equal(hallHit(setup,o,{x:0,y:0,z:1}).point.z,8);
+ assert.equal(hallHit(setup,o,{x:1,y:0,z:0}).point.x,12);
+ assert.equal(hallHit(setup,o,{x:0,y:-1,z:0}).point.y,-18);
+ assert.equal(hallHit(setup,o,{x:0,y:0,z:-1}).surface,'floor');
+ assert.equal(hallHit(setup,o,{x:1,y:0,z:-1}).surface,'floor');
+});
+test('scene geometry stays finite and above the floor',()=>{
+ const faces=scene(setup);assert.ok(faces.length>100);
+ for(const face of faces)for(const p of face.points){assert.ok([p.x,p.y,p.z].every(Number.isFinite));assert.ok(p.z>=0);}
+});

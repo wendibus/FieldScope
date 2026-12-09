@@ -29,7 +29,7 @@ npm run preview
 
 ## Grenzen
 
-Die aktuelle Vorlage ist Basketball; Fußball und weitere Sportarten sind noch nicht implementiert. Die Visualisierung ist ein vereinfachtes Projektionsmodell. Verzeichnung, Hindernisse und Sicht auf Spieler oberhalb der Bodenebene werden nicht berücksichtigt. Die farbigen Bodenflächen und Prozentwerte werden auf einem Raster abgetastet. Blau und Orange zeigen die Einzelkameras, Türkis ihre Überlappung. Gyroflow-Profile werden nur über Kameramatrix und Bildgröße angenähert.
+Die aktuelle Vorlage ist Basketball; Fußball und weitere Sportarten sind noch nicht implementiert. Die Visualisierung ist ein vereinfachtes Projektionsmodell. Verzeichnung und Hindernisse werden in der prozentualen Bodenabdeckung nicht berücksichtigt. Die farbigen Bodenflächen und Prozentwerte werden auf einem Raster abgetastet. Blau und Orange zeigen die Einzelkameras, Türkis ihre Überlappung. Gyroflow-Profile werden nur über Kameramatrix und Bildgröße angenähert.
 
 ## Datenschutz
 
@@ -39,6 +39,6 @@ Die Anwendung benötigt weder Anmeldung noch Backend und enthält keine Telemetr
 
 FieldScope wird unabhängig von anderen Anwendungen entwickelt und betrieben.
 
-Die Panoramaansicht verwendet einen virtuellen gemeinsamen Blickpunkt und eine sphärische Projektion auf die Bodenebene. Sie ist keine Simulation eines fertigen Video-Stitchers: Parallaxe, Spieler und Verzeichnung fehlen. Dunkle Bereiche sind nicht erfasst. Überlappungsprozente beziehen sich auf die gesamte Spielfeldfläche.
+Die Panoramaansicht verwendet einen virtuellen gemeinsamen Blickpunkt und eine sphärische Projektion auf die Bodenebene. Sie ist keine Simulation eines fertigen Video-Stitchers: Bewegung, Parallaxe und Verzeichnung fehlen. Körbe mit Brett, Ring, Netz und Gestell sowie sieben menschliche Maßstabsfiguren sind in allen Ansichten enthalten. Die Kameravorschauen zeigen Wände, Fenster und Decke; die Übersicht zeigt einen offenen Hallenschnitt. Dunkle Bereiche sind nicht erfasst. Überlappungsprozente beziehen sich auf die gesamte Spielfeldfläche.
 
 Geometrietests: `npm test`.
