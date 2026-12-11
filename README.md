@@ -4,9 +4,11 @@ FieldScope is a standalone browser application for planning a two-camera sports 
 
 [Project website](https://wendibus.github.io/FieldScope/) · [Open Planner](https://wendibus.github.io/FieldScope/planner.html)
 
+The website language selector also controls the language used when opening the planner. Share a language-specific link with `?lang=de`, `?lang=en` or `?lang=es`. Explicit links take priority over the saved browser preference; new visitors without a preference start in English. Repository documentation remains in English.
+
 ## Website deployment
 
-The English project website and the German, English and Spanish planner are hosted on GitHub Pages. The `Publish FieldScope website` workflow tests, lints and builds each push to `master`, then publishes only `dist`. Configure the repository's Pages source as **GitHub Actions**. The planner runs entirely in the browser; no application server or account is required.
+The project website and planner, both available in German, English and Spanish are hosted on GitHub Pages. The `Publish FieldScope website` workflow tests, lints and builds each push to `master`, then publishes only `dist`. Configure the repository's Pages source as **GitHub Actions**. The planner runs entirely in the browser; no application server or account is required.
 
 To preview the hosted layout locally:
 
