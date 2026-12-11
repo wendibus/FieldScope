@@ -1,3 +1,4 @@
+import { isOutdoor } from './sports.ts';
 import { origin, visible, coverage, type Cam, type Setup } from './geometry.ts';
 export const fov=(c:Cam)=>2*Math.atan(c.sensorWidth/(2*c.focal))*180/Math.PI;
 export function angularOverlap(s:Setup){
@@ -13,9 +14,9 @@ export function withOverlap(s:Setup,percent:number,yaw=s.yaw,pitch=s.pitch):Setu
 export type Limits={distanceMin:number;distanceMax:number;offsetMin:number;offsetMax:number;heightMin:number;heightMax:number};
 export type OptimizeMode='position'|'direction';
 export function validLimits(l:Limits,s:Setup){
- return Object.values(l).every(Number.isFinite)&&l.distanceMin>=0&&l.distanceMax<=50&&l.distanceMin<=l.distanceMax&&l.offsetMin>=-s.length/2&&l.offsetMax<=s.length/2&&l.offsetMin<=l.offsetMax&&l.heightMin>=.5&&l.heightMax<=(s.sport==='football'?30:s.hallHeight-.1)&&l.heightMin<=l.heightMax;
+ return Object.values(l).every(Number.isFinite)&&l.distanceMin>=0&&l.distanceMax<=50&&l.distanceMin<=l.distanceMax&&l.offsetMin>=-s.length/2&&l.offsetMax<=s.length/2&&l.offsetMin<=l.offsetMax&&l.heightMin>=.5&&l.heightMax<=(isOutdoor(s.sport)?30:s.hallHeight-.1)&&l.heightMin<=l.heightMax;
 }
-export function defaultLimits(s:Setup):Limits{return {distanceMin:.5,distanceMax:s.sport==='football'?20:8,offsetMin:-s.length/2,offsetMax:s.length/2,heightMin:2,heightMax:Math.max(2,s.sport==='football'?15:s.hallHeight-.2)};}
+export function defaultLimits(s:Setup):Limits{return {distanceMin:.5,distanceMax:isOutdoor(s.sport)?20:8,offsetMin:-s.length/2,offsetMax:s.length/2,heightMin:2,heightMax:Math.max(2,isOutdoor(s.sport)?15:s.hallHeight-.2)};}
 // Coarse-to-fine bounded search, preserving optics, module spacing and target overlap.
 export function optimize(s:Setup,mode:OptimizeMode,l:Limits,target:number){
  if(mode==='position'&&!validLimits(l,s))throw Error('Invalid search limits');

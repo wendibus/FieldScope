@@ -1,3 +1,4 @@
+import { isOutdoor, sportIds, sportNames } from './sports.ts';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import './kamera-planer.css';
 import { AutoUpdate } from './AutoUpdate';
@@ -39,14 +40,14 @@ function draw(canvas: HTMLCanvasElement, s: Setup, view: { yaw:number; tilt:numb
   const L=s.length/2,W=s.width/2;
   const hallL=s.hallLength/2,hallW=s.hallWidth/2;
   poly([{x:-hallW,y:-hallL,z:0},{x:hallW,y:-hallL,z:0},{x:hallW,y:hallL,z:0},{x:-hallW,y:hallL,z:0}],'#d9d9d1');
-  if(s.sport!=='football'){
+  if(!isOutdoor(s.sport)){
   // Cutaway: only the two far walls are solid; the roof remains a frame.
   const farX=Math.sin(view.yaw)>=0?hallW:-hallW,farY=Math.cos(view.yaw)>=0?hallL:-hallL;
   poly([{x:farX,y:-hallL,z:0},{x:farX,y:hallL,z:0},{x:farX,y:hallL,z:s.hallHeight},{x:farX,y:-hallL,z:s.hallHeight}],'#b8c8cf','#91a7b3');
   poly([{x:-hallW,y:farY,z:0},{x:hallW,y:farY,z:0},{x:hallW,y:farY,z:s.hallHeight},{x:-hallW,y:farY,z:s.hallHeight}],'#ced9dc','#91a7b3');
   line([{x:-hallW,y:-hallL,z:s.hallHeight},{x:hallW,y:-hallL,z:s.hallHeight},{x:hallW,y:hallL,z:s.hallHeight},{x:-hallW,y:hallL,z:s.hallHeight},{x:-hallW,y:-hallL,z:s.hallHeight}],'#849ba7',1);
   }
-  poly([{x:-W,y:-L,z:.02},{x:W,y:-L,z:.02},{x:W,y:L,z:.02},{x:-W,y:L,z:.02}],s.sport==='football'?'#4c824e':s.sport==='futsal'?'#448ca4':'#c9894b');
+  poly([{x:-W,y:-L,z:.02},{x:W,y:-L,z:.02},{x:W,y:L,z:.02},{x:-W,y:L,z:.02}],isOutdoor(s.sport)?'#4c824e':s.sport==='futsal'?'#448ca4':'#c9894b');
   const origins=s.cameras.map(cam=>origin(s,cam));
   const n=65;
   for(let ix=0;ix<n;ix++)for(let iy=0;iy<n;iy++){
@@ -77,7 +78,7 @@ function CameraPreview({s, mode,label}:{s:Setup;mode:'A'|'B'|'stitch';label:stri
    let r:P3;
    if(mode==='stitch') {const a=radians(s.yaw+(px/w-.5)*200),b=radians(s.pitch+(py/h-.5)*100);r={x:Math.sin(a)*Math.cos(b),y:Math.cos(a)*Math.cos(b),z:-Math.sin(b)};}
    else r=ray(cam,2*(px+.5)/w-1,1-2*(py+.5)/h);
-   const hit=hallHit(s,o,r),p=hit?.point;let color=s.sport==='football'?[181,213,230]:[57,66,74];
+   const hit=hallHit(s,o,r),p=hit?.point;let color=isOutdoor(s.sport)?[181,213,230]:[57,66,74];
    if(p&&hit){
     const flags=s.cameras.map((c,i)=>visible(c,origins[i],p));
     if(hit.surface==='ceiling'){
@@ -93,7 +94,7 @@ function CameraPreview({s, mode,label}:{s:Setup;mode:'A'|'B'|'stitch';label:stri
     }else{
       color=[178,185,179];
       if(Math.abs(p.x)<=s.width/2&&Math.abs(p.y)<=s.length/2){
-        color=s.sport==='football'?[72,126,69]:s.sport==='futsal'?[60,135,156]:[192,143,89];
+        color=isOutdoor(s.sport)?[72,126,69]:s.sport==='futsal'?[60,135,156]:[192,143,89];
         if(mode==='stitch')color=flags.every(Boolean)?[91,166,150]:flags[0]?[110,158,190]:[210,154,91];
         const onLine=markings.some(([a,b])=>{const dx=b.x-a.x,dy=b.y-a.y,len=dx*dx+dy*dy,t=len?Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/len)):0;return (p.x-a.x-t*dx)**2+(p.y-a.y-t*dy)**2<.05**2;});
         if(onLine)color=[247,245,232];
@@ -177,7 +178,7 @@ export function KameraPlanerPage(){
  };
  const numeric=(key:Message,value:number,min:number,max:number,unit:string,update:(v:number)=>void,step=.1)=><Numeric label={t(key)} value={value} min={min} max={max} unit={unit} step={step} onChange={update}/>;
  const slider=(key:Message,value:number,min:number,max:number,step:number,unit:string,update:(v:number)=>void)=><div className="kp-adjust">{numeric(key,value,min,max,unit,update,step)}<input aria-label={t(key)+' — '+t('Setup')} type="range" min={min} max={max} step={step} value={value} onChange={e=>update(Number(e.target.value))}/></div>;
- const sport=s.sport??'basketball',outside=sport==='football';
+ const sport=s.sport??'basketball',outside=isOutdoor(sport);
  const changeSport=(next:Sport)=>{const updated=withOverlap(setSport(s,next),target);change(updated);setLimits(defaultLimits(updated));setPrevious(null);setView({yaw:-.58,tilt:.5,zoom:1.05});};
  const limitPair=(key:Message,minKey:keyof Limits,maxKey:keyof Limits,min:number,max:number)=><div className="kp-limit-row"><span>{t(key)}</span><Numeric label={t(key)+' · '+t('Minimum')} value={limits[minKey]} min={min} max={max} unit="m" onChange={v=>{setLimits({...limits,[minKey]:v});setSuggestion(null);}}/><Numeric label={t(key)+' · '+t('Maximum')} value={limits[maxKey]} min={min} max={max} unit="m" onChange={v=>{setLimits({...limits,[maxKey]:v});setSuggestion(null);}}/></div>;
  return <main className="kp-page">
@@ -185,8 +186,8 @@ export function KameraPlanerPage(){
   <section className="kp-heading"><div><h1>{t('See what your cameras see.')}</h1><p>{t('Plan placement, optics and overlap for your playing field.')}</p></div><div className="kp-coverage"><span>{t('Field coverage')}</span><strong>{stats.total}<small>%</small></strong><div><i style={{width:`${stats.total}%`}}/></div><em>{t('Estimated ground coverage')}</em></div></section>
   <section className="kp-workspace"><div className="kp-viewport"><canvas ref={canvas} aria-label={t('Interactive 3D view')} onPointerDown={e=>{setDrag({x:e.clientX,y:e.clientY});e.currentTarget.setPointerCapture(e.pointerId);}} onPointerMove={e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;setDrag({x:e.clientX,y:e.clientY});setView(v=>({...v,yaw:v.yaw+dx*.006,tilt:Math.max(.12,Math.min(1.05,v.tilt+dy*.004))}));}} onPointerUp={()=>setDrag(null)} onPointerCancel={()=>setDrag(null)} onWheel={e=>setView(v=>({...v,zoom:Math.max(.65,Math.min(1.7,v.zoom-e.deltaY*.001))}))}/><div className="kp-view-tag">{t(outside?'Outdoor field':'Open-roof hall')} <span>· {t('Drag to rotate')}</span></div><button className="kp-view-reset" onClick={()=>setView({yaw:-.58,tilt:.5,zoom:1.05})}>{t('Reset view')}</button><div className="kp-legend"><span><i className="kp-blue"/>{t('Camera A')}</span><span><i className="kp-amber"/>{t('Camera B')}</span><span><i style={{background:'#62b7a6'}}/>{t('Overlap')}</span></div></div>
   <aside className="kp-panel"><fieldset disabled={busy}>
-   <section className="kp-group"><h2>{t('Setup')}</h2><label className="kp-select">{t('Sport')}<select value={sport} onChange={e=>changeSport(e.target.value as Sport)}>{(['basketball','futsal','football'] as Sport[]).map(id=><option key={id} value={id}>{t(id==='football'?'Football':id==='futsal'?'Futsal':'Basketball')} · {presets[id].length} × {presets[id].width} m</option>)}</select></label>
-   <h3>{t('Field and venue')}</h3><div className="kp-pair">{numeric('Field length',s.length,outside?50:sport==='futsal'?25:20,150,'m',v=>change({...s,length:v,y:Math.max(-v/2,Math.min(v/2,s.y)),hallLength:Math.max(v+6,s.hallLength)}))}{numeric('Field width',s.width,outside?30:sport==='futsal'?16:12,100,'m',v=>change({...s,width:v,x:v/2+s.x-s.width/2,hallWidth:Math.max(v+2*(s.x-s.width/2)+1,s.hallWidth)}))}</div>
+   <section className="kp-group"><h2>{t('Setup')}</h2><label className="kp-select">{t('Sport')}<select value={sport} onChange={e=>changeSport(e.target.value as Sport)}>{sportIds.map(id=><option key={id} value={id}>{t(sportNames[id])} · {presets[id].length} × {presets[id].width} m</option>)}</select></label>
+   <h3>{t('Field and venue')}</h3>{(sport==='rugby'||sport==='americanFootball')&&<p className="kp-help">{t(sport==='rugby'?'Total length includes two 10 m in-goal areas.':'Total length includes two 10-yard end zones. NFL-style markings.')}</p>}<div className="kp-pair">{numeric('Field length',s.length,outside?50:sport==='futsal'?25:20,150,'m',v=>change({...s,length:v,y:Math.max(-v/2,Math.min(v/2,s.y)),hallLength:Math.max(v+6,s.hallLength)}))}{numeric('Field width',s.width,outside?30:sport==='futsal'?16:12,100,'m',v=>change({...s,width:v,x:v/2+s.x-s.width/2,hallWidth:Math.max(v+2*(s.x-s.width/2)+1,s.hallWidth)}))}</div>
    {!outside&&<><div className="kp-pair">{numeric('Hall length',s.hallLength,s.length+4,200,'m',v=>change({...s,hallLength:v}))}{numeric('Hall width',s.hallWidth,Math.max(s.width+2,2*s.x+1),200,'m',v=>change({...s,hallWidth:v}))}</div>{numeric('Hall height',s.hallHeight,4,30,'m',v=>change({...s,hallHeight:v,height:Math.min(s.height,v-.1)}))}</>}
    <p className="kp-help">{t('Preset dimensions are editable; markings are schematic.')}</p></section>
    <section className="kp-group"><h3>{t('Camera position')}</h3><p className="kp-help">{t('On the right touchline. Offset 0 is the halfway line.')}</p>

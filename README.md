@@ -46,6 +46,9 @@ npm run preview
 - Basketball: 28 × 15 m, indoor hall, baskets with backboards, rims and nets.
 - Futsal: 40 × 20 m, indoor hall, 3 × 2 m goals and futsal markings.
 - Football: 105 × 68 m outdoor field, 7.32 × 2.44 m goals and football markings.
+- Handball: 40 × 20 m indoor court, 3 × 2 m goals, 6 m goal areas, dashed 9 m free-throw lines and 7 m marks. Based on [IHF court guidelines](https://www.ihf.info/sites/default/files/2025-07/09A%20-%20Rules%20of%20the%20Game_Indoor%20Handball_E.pdf).
+- American football: 109.728 × 48.768 m (120 × 53⅓ yards), including two 10-yard end zones, NFL-style yard lines and hash marks, and goalposts. Based on [NFL Rule 1](https://operations.nfl.com/rules-officiating/2026-nfl-rulebook).
+- Rugby union: 120 × 70 m total, including two 10 m in-goal areas around a 100 m field of play, try lines, 22 m lines, dashed markings and H-shaped posts. Based on [World Rugby Law 1](https://passport.world.rugby/laws-of-the-game/laws-by-number/1-the-ground).
 - Interface languages: German, English and Spanish. The selected language persists between visits.
 
 These are editable planning presets, not venue certification. Football dimensions and markings follow [IFAB Law 1](https://www.theifab.com/laws/latest/the-field-of-play/); futsal geometry is based on [the FA's published FIFA futsal pitch rules](https://www.thefa.com/football-rules-governance/lawsandrules/laws/futsal/law-1---the-pitch). Changing field dimensions does not redefine the sport's fixed marking distances.
@@ -75,7 +78,7 @@ Review the proposed numbers and estimated coverage, then apply or discard. Apply
 
 ## Rendering and limitations
 
-The scene includes seven 1.83 m human scale figures, sports equipment, and indoor walls, windows and ceiling lights. The orbit view is a cutaway; camera views show the closed hall. Football is outdoors.
+The scene includes seven 1.83 m human scale figures, sports equipment, and indoor walls, windows and ceiling lights. The orbit view is a cutaway; camera views show the closed hall. Football, American football and rugby union are outdoors. End zones and in-goal areas count toward coverage. Their preset depths stay fixed when the total length is edited. Markings are schematic; field numbers, every minor marking and sport-specific player equipment are not modeled.
 
 Blue indicates camera A, orange camera B, and teal their shared ground coverage. Dark panorama regions are outside the modeled capture area. The 200° × 100° panorama uses a common virtual viewpoint. It is not a stitched video or an image-quality prediction. Lens distortion, motion, seam blending, real calibration and parallax are not simulated. Scene surfaces use a lightweight painter renderer; fine occlusion is approximate. Coverage percentages do not subtract people or equipment occlusion. Fixed panorama framing can crop extreme camera angles.
 

@@ -1,5 +1,5 @@
 export type Cam = { id: string; offset: number; yaw: number; pitch: number; focal: number; sensorWidth: number; sensorHeight: number; profile: string };
-export type Sport = 'basketball' | 'futsal' | 'football';
+export type Sport = 'basketball' | 'futsal' | 'football' | 'handball' | 'americanFootball' | 'rugby';
 export type Setup = { sport?: Sport; length: number; width: number; hallLength: number; hallWidth: number; hallHeight: number; x: number; y: number; height: number; yaw: number; pitch: number; baseline: number; cameras: [Cam, Cam] };
 export type P3 = { x: number; y: number; z: number };
 export const radians = (v:number) => v * Math.PI / 180;

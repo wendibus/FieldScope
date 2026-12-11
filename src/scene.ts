@@ -1,3 +1,4 @@
+import { isOutdoor } from './sports.ts';
 import type { P3, Setup } from './geometry';
 export type Face = { points:P3[]; color:string };
 const add=(a:P3,b:P3):P3=>({x:a.x+b.x,y:a.y+b.y,z:a.z+b.z});
@@ -40,13 +41,19 @@ export function scene(s:Setup):Face[]{
    tube({x:.13*Math.cos(b),y:cy+.13*Math.sin(b),z:2.63},{x:.225*Math.cos(a+.52),y:cy+.225*Math.sin(a+.52),z:3.03},.008,'#faf9ef',4);
   }
  }
- if(s.sport==='football'||s.sport==='futsal')for(const sign of [-1,1]){
+ if(s.sport==='football'||s.sport==='futsal'||s.sport==='handball')for(const sign of [-1,1]){
   const half=s.sport==='football'?3.66:1.5,h=s.sport==='football'?2.44:2,depth=s.sport==='football'?2:1.2,y=sign*s.length/2,back=y+sign*depth;
   for(const x of [-half,half]){tube({x,y,z:0},{x,y,z:h},.05,'#ffffff');tube({x,y,z:h},{x,y:back,z:h*.7},.035,'#c7d2d7');tube({x,y:back,z:0},{x,y:back,z:h*.7},.035,'#c7d2d7');}
   tube({x:-half,y,z:h},{x:half,y,z:h},.05,'#ffffff');
   for(let x=-half;x<=half+.01;x+=.3)tube({x,y:back,z:0},{x,y:back,z:h*.7},.008,'#dbe6e7',4);
   for(let z=0;z<=h*.7;z+=.25)tube({x:-half,y:back,z},{x:half,y:back,z},.008,'#dbe6e7',4);
   for(const x of [-half,half])for(let z=.2;z<h;z+=.25)tube({x,y,z},{x,y:back,z:z*.7},.008,'#dbe6e7',4);
+ }
+ if(s.sport==='rugby'||s.sport==='americanFootball')for(const sign of [-1,1]){
+  const rugby=s.sport==='rugby',y=sign*(s.length/2-(rugby?10:0)),half=rugby?2.8:2.8194,h=rugby?3:3.048,color=rugby?'#ffffff':'#f6ce36';
+  tube({x:-half,y,z:h},{x:half,y,z:h},.07,color);
+  for(const x of [-half,half])tube({x,y,z:rugby?0:h},{x,y,z:rugby?10:13.716},.07,color);
+  if(!rugby)tube({x:0,y,z:0},{x:0,y,z:h},.12,color);
  }
  const players=[[-.30,-.20,0],[-.03,-.15,0],[.25,-.18,0],[-.21,.12,1],[.09,.17,1],[.34,.11,1],[0,.025,2]];
  players.forEach(([px,py,team],i)=>{
@@ -66,7 +73,7 @@ export function scene(s:Setup):Face[]{
  return faces;
 }
 export function hallHit(s:Setup,o:P3,r:P3):{point:P3;surface:'floor'|'ceiling'|'wall';t:number}|null {
- if(s.sport==='football'){if(r.z>=-1e-9)return null;const t=-o.z/r.z;return t>0?{point:{x:o.x+t*r.x,y:o.y+t*r.y,z:0},surface:'floor',t}:null;}
+ if(isOutdoor(s.sport)){if(r.z>=-1e-9)return null;const t=-o.z/r.z;return t>0?{point:{x:o.x+t*r.x,y:o.y+t*r.y,z:0},surface:'floor',t}:null;}
  let hit:ReturnType<typeof hallHit>=null;
  for(const [axis,limit,surface] of [['z',0,'floor'],['z',s.hallHeight,'ceiling'],['x',-s.hallWidth/2,'wall'],['x',s.hallWidth/2,'wall'],['y',-s.hallLength/2,'wall'],['y',s.hallLength/2,'wall']] as const){
   if(Math.abs(r[axis])<1e-9)continue;const t=(limit-o[axis])/r[axis];if(t<1e-6||(hit&&t>=hit.t))continue;

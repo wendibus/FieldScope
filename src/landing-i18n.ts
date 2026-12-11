@@ -1,5 +1,8 @@
 import type { Language } from './i18n';
 const messages={
+ "Handball":["Handball","Balonmano"],
+ "American football":["American Football","Fútbol americano"],
+ "Rugby union":["Rugby Union","Rugby union"],
   "Skip to content": [
     "Zum Inhalt",
     "Saltar al contenido"
@@ -88,9 +91,9 @@ const messages={
     "Wähle dein Spielfeld",
     "Elige tu campo"
   ],
-  "Start with basketball, futsal or football. Adjust field dimensions, hall size and mounting height to match your venue.": [
-    "Starte mit Basketball, Futsal oder Fußball. Passe Spielfeldmaße, Hallengröße und Montagehöhe an deinen Standort an.",
-    "Empieza con baloncesto, fútbol sala o fútbol. Ajusta las dimensiones del campo, del pabellón y la altura de montaje a tu recinto."
+  "Start with basketball, futsal, football, handball, American football or rugby union. Adjust field dimensions, hall size and mounting height to match your venue.": [
+    "Starte mit Basketball, Futsal, Fußball, Handball, American Football oder Rugby Union. Passe Spielfeldmaße, Hallengröße und Montagehöhe an deinen Standort an.",
+    "Empieza con baloncesto, fútbol sala, fútbol, balonmano, fútbol americano o rugby union. Ajusta las dimensiones del campo, del pabellón y la altura de montaje a tu recinto."
   ],
   "Match your cameras": [
     "Stelle deine Kameras ein",

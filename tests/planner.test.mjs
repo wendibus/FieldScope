@@ -29,7 +29,7 @@ test('position optimization stays inside bounds and preserves orientation',()=>{
  assert.throws(()=>optimize(base,'position',{...limits,distanceMin:9},30));
 });
 test('sport changes preserve optics, provide markings and render outdoor sky correctly',()=>{
- for(const sport of ['basketball','futsal','football']){
+ for(const sport of ['basketball','futsal','football','handball','americanFootball','rugby']){
   const s=setSport(base,sport);assert.deepEqual(s.cameras,base.cameras);assert.ok(courtLines(s.length,s.width,sport).length>5);assert.ok(scene(s).length>100);
   assert.ok(courtLines(s.length,s.width,sport).flat().every(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)));
  }
@@ -39,3 +39,15 @@ test('every interface key has English, German and Spanish text',()=>{
  for(const key of Object.keys(messages))for(const lang of ['en','de','es'])assert.ok(translate(lang,key).trim().length>0);
 });
 test('served license matches repository license',()=>assert.equal(readFileSync('LICENSE','utf8'),readFileSync('public/LICENSE.txt','utf8')));
+
+test('new outdoor sports include end areas and do not intersect a ceiling',()=>{
+ for(const sport of ['americanFootball','rugby']){
+  const s=setSport(base,sport);
+  assert.equal(hallHit(s,{x:0,y:0,z:3},{x:0,y:0,z:1}),null);
+  assert.ok(courtLines(s.length,s.width,sport).flat().every(p=>Math.abs(p.x)<=s.width/2+1e-8&&Math.abs(p.y)<=s.length/2+1e-8));
+  assert.ok(scene(s).flatMap(f=>f.points).every(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)&&Number.isFinite(p.z)&&p.z>=0));
+ }
+ const handball=setSport(base,'handball');
+ assert.equal(handball.length,40);assert.equal(handball.width,20);
+ assert.equal(hallHit(handball,{x:0,y:0,z:3},{x:0,y:0,z:1}).surface,'ceiling');
+});
