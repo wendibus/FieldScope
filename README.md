@@ -75,11 +75,11 @@ Repository documentation, issue descriptions and commit messages use English. Ke
 
 Copyright © 2026 FieldScope contributors. Licensed under **AGPL-3.0-only**, matching Reco Installer and its documented Reco video-stitcher license. See [LICENSE](LICENSE). No warranty is provided; redistribution and modification are permitted under its terms. Third-party dependencies retain their own licenses.
 
-The application exposes License and Source code links. This repository is currently private; before providing a hosted version to other users, make the corresponding source of that version accessible to them and update the source link if necessary. Keep `public/LICENSE.txt` identical to `LICENSE`.
+The application exposes License and Source code links. The source is available in this public repository. When hosting a modified version, make the corresponding source of that version accessible to users and update the source link if necessary. Keep `public/LICENSE.txt` identical to `LICENSE`.
 
 ## Automatic updates
 
-`npm start` starts the local production server, bound to `127.0.0.1` only. It checks `origin/master` on startup and every five minutes. Git must already have access to the private repository; the browser never receives a GitHub token. The update panel is translated into all three interface languages and provides a manual check button.
+`npm start` starts the local production server, bound to `127.0.0.1` only. It checks `origin/master` on startup and every five minutes. Updates are fetched from the public repository without requiring a GitHub account or token. The update panel is translated into all three interface languages and provides a manual check button.
 
 Only the configured `wendibus/FieldScope` GitHub remote is accepted. A changed remote, rewritten history, uncommitted source changes, network errors or failed tests/builds leave the current release running. No `git pull`, reset or checkout overwrites local source files.
 
