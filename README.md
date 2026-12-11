@@ -2,6 +2,23 @@
 
 FieldScope is a standalone browser application for planning a two-camera sports recording rig. Explore camera placement, focal length, horizontal overlap and ground coverage in a shared 3D scene, two camera views and a schematic panorama.
 
+[Project website](https://wendibus.github.io/FieldScope/) · [Open Planner](https://wendibus.github.io/FieldScope/planner.html)
+
+## Website deployment
+
+The English project website and the German, English and Spanish planner are hosted on GitHub Pages. The `Publish FieldScope website` workflow tests, lints and builds each push to `master`, then publishes only `dist`. Configure the repository's Pages source as **GitHub Actions**. The planner runs entirely in the browser; no application server or account is required.
+
+To preview the hosted layout locally:
+
+```sh
+FIELDSCOPE_HOSTED=true FIELDSCOPE_BASE=/FieldScope/ npm run build
+FIELDSCOPE_BASE=/FieldScope/ npm run preview
+```
+
+Open the printed server address with `/FieldScope/` appended. Hosted builds show the project website at that path and the planner at `planner.html`. Normal local builds open the planner directly.
+
+The hosted planner checks `version.json` every 15 seconds and offers the same idle reload and saved-setting restoration as the local app. New versions are built and deployed by GitHub Actions; the hosted browser never installs dependencies or contacts the local update server.
+
 ## Run locally
 
 Requires Node.js 22.12 or newer.

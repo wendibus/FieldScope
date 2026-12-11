@@ -7,7 +7,7 @@ export function AutoUpdate({lang,busy,saved}:{lang:Language;busy:boolean;saved:b
  const lastActivity=useRef(Date.now()),latest=useRef({busy,saved,manual});
  useEffect(()=>{latest.current={busy,saved,manual};},[busy,saved,manual]);
  const refresh=async()=>{
-  try{const response=await fetch('/__fieldscope/status',{cache:'no-store',signal:AbortSignal.timeout(5000)});if(!response.ok)throw Error();const value=await response.json();if(!value||!['idle','checking','building','localChanges','error'].includes(value.phase)||!/^[a-f0-9]{40}$/.test(value.revision))throw Error();setStatus(value);setOffline(false);}catch{setOffline(true);}
+  try{const response=await fetch(__FIELDSCOPE_HOSTED__?`${import.meta.env.BASE_URL}version.json?t=${Date.now()}`:'/__fieldscope/status',{cache:'no-store',signal:AbortSignal.timeout(5000)});if(!response.ok)throw Error();const data=await response.json();const value=__FIELDSCOPE_HOSTED__?{revision:data.revision,phase:'idle'}:data;if(!value||!['idle','checking','building','localChanges','error'].includes(value.phase)||!/^[a-f0-9]{40}$/.test(value.revision))throw Error();setStatus(value);setOffline(false);}catch{setOffline(true);}
  };
  useEffect(()=>{
   if(import.meta.env.DEV)return;
@@ -25,6 +25,7 @@ export function AutoUpdate({lang,busy,saved}:{lang:Language;busy:boolean;saved:b
   },1000);return()=>clearInterval(timer);
  },[available]);
  const check=async()=>{
+  if(__FIELDSCOPE_HOSTED__){await refresh();return;}
   try{const response=await fetch('/__fieldscope/check',{method:'POST',headers:{'X-FieldScope-Update':'1'},signal:AbortSignal.timeout(5000)});if(!response.ok)throw Error();await refresh();}catch{setOffline(true);}
  };
  const labels:Record<Status['phase'],Message>={idle:'Up to date',checking:'Checking for updates…',building:'Preparing update…',localChanges:'Updates paused: local code changes',error:'Update failed; previous version remains active'};
